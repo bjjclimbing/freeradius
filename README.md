@@ -59,12 +59,32 @@ NAS / AP / Router
 │   ├── Dockerfile
 │   ├── requirements.txt
 │   └── app/
+│       ├── api
+│       │   └── routes
+│       │       ├── nas.py
+│       │       ├── products.py
+│       │       ├── sessions.py
+│       │       └── users.py
+│       ├── core
+│       │   └── config.py
+│       ├── db
+│       │   ├── base.py
+│       │   └── session.py
 │       ├── main.py
-│       ├── api/routes/
-│       ├── db/
-│       ├── models/
-│       ├── repositories/
-│       └── services/
+│       ├── models
+│       │   ├── nas.py
+│       │   ├── radcheck.py
+│       │   └── radgroupreply.py
+│       ├── radius
+│       │   └── dictionary
+│       ├── repositories
+│       │   ├── nas_repository.py
+│       │   ├── product_repository.py
+│       │   └── user_repository.py
+│       └── services
+│           ├── nas_service.py
+│           ├── product_service.py
+│           └── user_service.py
 ├── freeradius/
 │   ├── radiusd.conf
 │   ├── clients.conf
@@ -195,6 +215,16 @@ Swagger UI:
 http://localhost:9000/docs
 ```
 
+Rutas activas detectadas:
+
+- `GET /health`
+- `GET /users/{username}`
+- `POST /users`
+- `POST /products`
+- `GET /nas`
+- `GET /nas/search`
+- `POST /nas`
+
 ### `GET /health`
 
 Healthcheck simple del servicio.
@@ -271,6 +301,73 @@ Respuesta:
 }
 ```
 
+### `GET /nas`
+
+Lista los registros de la tabla `nas`.
+
+```bash
+curl http://localhost:9000/nas
+```
+
+Respuesta típica:
+
+```json
+[
+  {
+    "id": 1,
+    "nasname": "10.0.0.10",
+    "shortname": "mikrotik-1",
+    "type": "mikrotik",
+    "ports": 1812,
+    "secret": "superSecret123",
+    "server": null,
+    "community": null,
+    "description": "router principal"
+  }
+]
+```
+
+### `GET /nas/search?q=<texto>`
+
+Busca por coincidencia parcial en `nasname`, `shortname` o `description`.
+
+```bash
+curl "http://localhost:9000/nas/search?q=mikro"
+```
+
+Devuelve una lista de objetos `nas` que cumplan el filtro.
+
+### `POST /nas`
+
+Crea un NAS en la tabla `nas`.
+
+```bash
+curl -X POST http://localhost:9000/nas \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nasname": "10.0.0.10",
+    "shortname": "mikrotik-1",
+    "secret": "superSecret123",
+    "description": "router principal"
+  }'
+```
+
+Comportamiento observado:
+
+- `type` se fija por defecto a `mikrotik`
+- `ports` se fija por defecto a `1812`
+- `server` queda en `null` si no se informa
+
+Respuesta:
+
+```json
+{
+  "id": 1,
+  "nasname": "10.0.0.10",
+  "shortname": "mikrotik-1"
+}
+```
+
 ## Modelo de datos operativo
 
 ### Usuarios
@@ -317,6 +414,24 @@ FreeRADIUS registra sesiones en `radacct`. Esa tabla es clave para:
 - límites acumulados de tiempo
 - cálculo de tráfico consumido
 - contadores SQL definidos en `sqlcounter`
+
+### NAS
+
+La API ya permite gestionar registros de la tabla `nas`.
+
+Campos expuestos hoy por `POST /nas`:
+
+- `nasname`
+- `shortname`
+- `secret`
+- `description`
+
+Campos presentes en el modelo SQLAlchemy pero no expuestos por la ruta actual:
+
+- `type`
+- `ports`
+- `server`
+- `community`
 
 ## Configuración FreeRADIUS aplicada
 
@@ -486,6 +601,7 @@ docker compose logs -f products_api
 - No existe endpoint para asignar un producto a un usuario en `radusergroup`.
 - No hay autenticación ni autorización en la API HTTP.
 - `sessions.router` existe pero no está expuesto.
+- `NasRepository` y `NasService` implementan `get_by_id`, `update` y `delete`, pero esas operaciones aún no tienen endpoint HTTP.
 - No hay tests automáticos.
 - Los secretos y credenciales del entorno son de laboratorio.
 - `docker-compose.yml` usa `freeradius/freeradius-server:latest`, lo que reduce reproducibilidad frente a una versión fija.
