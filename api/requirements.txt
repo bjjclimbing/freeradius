@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+mysql-connector-python
+pydantic-settings
+python-dotenv
+PyJWT
+passlib[bcrypt]
+pyrad
+sqlalchemy
+psycopg2-binary

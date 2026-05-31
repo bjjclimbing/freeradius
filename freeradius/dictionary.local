@@ -1,0 +1,2 @@
+ATTRIBUTE Max-All-Octets 3000 integer
+ATTRIBUTE Data-Limit 3001 integer

@@ -1,0 +1,9 @@
+# Usuario simple de prueba (pap)
+testing Cleartext-Password := "password"
+    Reply-Message := "Hello, demo user"
+
+# Ejemplo con atributos Mikrotik (cambia el nombre/clave a lo que necesites)
+mikro_user Cleartext-Password := "mikro_pass"
+    Mikrotik-Rate-Limit := "5M/5M",
+    Session-Timeout := 3600,
+    Idle-Timeout := 300
